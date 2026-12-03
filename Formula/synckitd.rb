@@ -7,7 +7,7 @@
 class Synckitd < Formula
   desc "Generic per-machine sync daemon for synckit consumers"
   homepage "https://github.com/yasyf/synckit"
-  version "0.52.0"
+  version "0.53.0"
 
   depends_on :macos
 
@@ -24,11 +24,11 @@ class Synckitd < Formula
   on_macos do
     on_arm do
       url "https://github.com/yasyf/synckit/releases/download/v#{version}/synckitd_#{version}_darwin_arm64.tar.gz"
-      sha256 "295190e9eb82db26d4026133031bbe8a1d7fb425f07dc02bb6946adbbdabd80a"
+      sha256 "e0d6f3b1f52322f35e5f68503832e58dda7d89a2f58f611ea5db7d7eb0b8079c"
     end
     on_intel do
       url "https://github.com/yasyf/synckit/releases/download/v#{version}/synckitd_#{version}_darwin_amd64.tar.gz"
-      sha256 "dc2b93b3b694e6a35dc85af61528fbfc4a597545a751192698c33cd3d39d1995"
+      sha256 "7a25de8b4a1819cd25e8783acf8f6f54c0d7abb0f591458f18c59e9dcdfd034c"
     end
   end
 
