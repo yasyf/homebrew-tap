@@ -11,7 +11,7 @@
 class CcNotes < Formula
   desc "Git-native notes and tasks layer for agents"
   homepage "https://github.com/yasyf/cc-notes"
-  version "0.77.1"
+  version "0.77.2"
   license "PolyForm-Noncommercial-1.0.0"
 
   livecheck do
@@ -21,28 +21,28 @@ class CcNotes < Formula
 
   on_macos do
     resource "helper" do
-      url "https://github.com/yasyf/cc-notes/releases/download/v0.77.1/cc-notes-helper-v0.77.1-darwin.zip", using: :nounzip
-      sha256 "ec6ecd7ef98504938356d95b80160887869c3717a74de94dae16dea105abe45b"
+      url "https://github.com/yasyf/cc-notes/releases/download/v0.77.2/cc-notes-helper-v0.77.2-darwin.zip", using: :nounzip
+      sha256 "bdfb9ad6bb0ca6062306c9a7deec6a920fb4b7f51207ced68b1e557654947bb5"
     end
 
     on_arm do
       url "https://github.com/yasyf/cc-notes/releases/download/v#{version}/cc-notes_darwin_arm64"
-      sha256 "c93793202b22f7cfdd6d5091ba6de14009c6e76ebca3e65d60cbc1817b9f484a"
+      sha256 "82307883e643db965ca23f488f58e02bf92fa4257602f85bf8425293ea6f0e9d"
     end
     on_intel do
       url "https://github.com/yasyf/cc-notes/releases/download/v#{version}/cc-notes_darwin_amd64"
-      sha256 "ee11edca0202a9b58702e7a2f051d132e336201601dd7df999ea528463eb72ef"
+      sha256 "682ffd8a101fe7a57a5079fe51bd35683886a3deb3b11e624b0eab2af4db63d9"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/yasyf/cc-notes/releases/download/v#{version}/cc-notes_linux_amd64"
-      sha256 "c541c8850c10b27922d9247ff93b129aaaf55acf6a9fa4f8ed9d9e9e54bdb265"
+      sha256 "a870b3ddd3e4b6d6293dc5b44af259cbadbfc2e251faeccfb013c96ecfe5acfb"
     end
     on_arm do
       url "https://github.com/yasyf/cc-notes/releases/download/v#{version}/cc-notes_linux_arm64"
-      sha256 "9845b43eaa1b24ff963b01b7433d9f551e371a95f64799c7714ccd04e2cb336f"
+      sha256 "716e9c38b3a75b4a3723d6aad1a7b09af586924f849e379fec7c289addb705f8"
     end
   end
 
