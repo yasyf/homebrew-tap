@@ -7,21 +7,21 @@ cask "cc-present" do
     end
   end
 
-  version "0.61.11"
+  version "0.62.0"
 
   on_macos do
     on_arm do
-      sha256 "07d39974b88e508a13063c3bfe1467e4f652f98ad17569789909cf7b01cf2948"
+      sha256 "033e4f17b181113f765bf66fbc1b89f02508a8624cd47969ec6c8e989b5ff2a3"
       url "https://github.com/yasyf/cc-present/releases/download/v#{version}/cc-present_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do
-      sha256 "65043d283862994381b41fc45bcce55ecdcddb2d4fc8fad26e988cab6834eb6a"
+      sha256 "38f3d8ca7d08902022ea2d514579c219bc0123a979f8da15aedbac66f8715f6f"
       url "https://github.com/yasyf/cc-present/releases/download/v#{version}/cc-present_#{version}_darwin_amd64.tar.gz"
     end
   end
   on_linux do
     depends_on arch: :x86_64
-    sha256 "97d777304ed2de27040e9a1a5056e7ce85c5bc0ad5e838ab79c43be26f04d05d"
+    sha256 "3abff5b3fed56e959c73234ca1632d33c5e1afb31d4e405ce8dacb884df5a4e0"
     url "https://github.com/yasyf/cc-present/releases/download/v#{version}/cc-present_#{version}_linux_amd64.tar.gz"
   end
 
