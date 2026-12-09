@@ -162,6 +162,7 @@ jobs:
           name: dist
           path: ${{ inputs.package-subdir }}/dist/*
           if-no-files-found: error
+          retention-days: 7
 
   build_wheels:
     # maturin native-wheel matrix (one wheel per target; ABI decided by the crate's
@@ -229,6 +230,7 @@ jobs:
           name: dist-${{ matrix.id }}
           path: ./dist/*.whl
           if-no-files-found: error
+          retention-days: 7
 
   build_sdist:
     # maturin sdist (one, on ubuntu).
@@ -287,3 +289,4 @@ jobs:
           name: dist-sdist
           path: dist/*.tar.gz
           if-no-files-found: error
+          retention-days: 7

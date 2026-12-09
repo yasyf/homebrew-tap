@@ -266,6 +266,7 @@ jobs:
           path: dist/
           if-no-files-found: error
           overwrite: true
+          retention-days: 7
 
   release:
     needs: [setup, build]
