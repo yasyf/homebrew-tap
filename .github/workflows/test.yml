@@ -21,11 +21,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  monotonic-publish:
+  # On a push to main, decide whether the pushed commit was already graded: a
+  # merged PR whose head has the same tree and whose PR Test run succeeded. Any
+  # lookup that fails falls through to running everything.
+  gate:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          run=true
+          if tree="$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)" &&
+            heads="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | .head.sha')"; then
+            for head in $heads; do
+              head_tree="$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)" || continue
+              [ "$head_tree" = "$tree" ] || continue
+              passed="$(gh api "repos/$REPO/actions/workflows/test.yml/runs?head_sha=$head&event=pull_request&status=success&per_page=1" --jq .total_count)" || continue
+              if [ "${passed:-0}" -gt 0 ]; then
+                echo "$SHA has the tree of PR head $head, whose Test run passed; skipping the Linux rerun"
+                run=false
+                break
+              fi
+            done
+          fi
+          [ "$run" = false ] || echo "$SHA has no passing PR run at its tree; running everything"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  # Every Linux-only contract, in one job: each was well under a minute, and
+  # every job bills whole minutes. Before each contract the checkout and
+  # RUNNER_TEMP are reset, so each starts from the clean state its own job had.
+  # The first failing contract stops the rest.
+  contracts:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # ── monotonic-publish ──
       - name: Verify monotonic formula publication under real Git races
         run: |
           set -euo pipefail
@@ -34,28 +78,12 @@ jobs:
             .github/actions/publish/action.yml > "$script"
           PUBLISH_SCRIPT="$script" python3 .github/actions/publish/test_monotonic.py
 
-  formula-render-contract:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-15"]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - name: Verify required formula checksums fail before publication
+      # ── retired-surfaces ──
+      - name: "Reset the checkout and scratch space for retired-surfaces"
         run: |
-          set -euo pipefail
-          script="$RUNNER_TEMP/render-formula.sh"
-          ruby -ryaml -e 'puts YAML.load_file(ARGV[0]).fetch("runs").fetch("steps").fetch(0).fetch("run")' \
-            .github/actions/render-formula/action.yml > "$script"
-          RENDER_FORMULA_SCRIPT="$script" python3 .github/actions/render-formula/test.py
-
-  retired-surfaces:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Reject standalone FuseKit runtime apps
         run: |
           set -euo pipefail
@@ -76,11 +104,12 @@ jobs:
             exit 1
           fi
 
-  cask-gate-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── cask-gate-contract ──
+      - name: "Reset the checkout and scratch space for cask-gate-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Exercise the release-go cask de-quarantine gate check against fixtures
         run: |
           set -euo pipefail
@@ -114,11 +143,12 @@ jobs:
           grep -q 'without a codesign gate' "$RUNNER_TEMP/ungated/out"
           if grep -q 'without a codesign gate' "$RUNNER_TEMP/steps/out"; then echo "steps: gate not seen"; cat "$RUNNER_TEMP/steps/out"; exit 1; fi
 
-  go-release-cache-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── go-release-cache-contract ──
+      - name: "Reset the checkout and scratch space for go-release-cache-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: The warm workflow saves the exact Go cache release-go restores, and a tag never saves one
         run: |
           set -euo pipefail
@@ -134,11 +164,12 @@ jobs:
             exit 1
           fi
 
-  swift-cask-gate-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── swift-cask-gate-contract ──
+      - name: "Reset the checkout and scratch space for swift-cask-gate-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Exercise the release-swift cask de-quarantine gate check against fixtures
         run: |
           set -euo pipefail
@@ -200,11 +231,12 @@ jobs:
             exit 1
           fi
 
-  actionlint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── actionlint ──
+      - name: "Reset the checkout and scratch space for actionlint"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       # shellcheck is preinstalled on the runner, so actionlint also lints the
       # workflows' inline run blocks (the actions' blocks are covered by the
       # inline-shell job — actionlint only sees workflows).
@@ -216,11 +248,12 @@ jobs:
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
           "$RUNNER_TEMP/actionlint" -color
 
-  verify-tag-on-main-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── verify-tag-on-main-contract ──
+      - name: "Reset the checkout and scratch space for verify-tag-on-main-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Exercise strict release-tag verification
         run: |
           set -euo pipefail
@@ -241,19 +274,21 @@ jobs:
             exit 1
           fi
 
-  release-tag-gate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── release-tag-gate ──
+      - name: "Reset the checkout and scratch space for release-tag-gate"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Reject every inexact tag shape
         run: .github/actions/verify-tag-on-main/test.sh
 
-  public-go-tap-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── public-go-tap-contract ──
+      - name: "Reset the checkout and scratch space for public-go-tap-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Require an exact public-byte continuation
         run: |
           set -euo pipefail
@@ -326,11 +361,12 @@ jobs:
             "$action/verify_darwin_signatures.py" \
             "$action/test.py"
 
-  release-app-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── release-app-contract ──
+      - name: "Reset the checkout and scratch space for release-app-contract"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Require caller-owned application release publication
         run: |
           set -euo pipefail
@@ -548,11 +584,12 @@ jobs:
           test "$bun_tap_verify" -lt "$bun_publish"
           test "$bun_publish" -lt "$bun_tap"
 
-  shellcheck:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── shellcheck ──
+      - name: "Reset the checkout and scratch space for shellcheck"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: shellcheck the standalone scripts
         run: |
           set -euo pipefail
@@ -578,11 +615,12 @@ jobs:
           diff <(printf '%s\n' "${checked[@]}" | sort) <(find .github -type f -name '*.sh' | sort) \
             || { echo "::error::.sh files under .github/ do not match the shellchecked list in test.yml (see diff above)"; exit 1; }
 
-  stapler-retry:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── stapler-retry ──
+      - name: "Reset the checkout and scratch space for stapler-retry"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - uses: ./.github/actions/stapler-retry
       - name: stapler-retry retries only EX_NOHOST
         run: |
@@ -610,11 +648,12 @@ jobs:
           run "68 0" 0 2
           run "68 65" 65 2
 
-  go-release-manifest:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── go-release-manifest ──
+      - name: "Reset the checkout and scratch space for go-release-manifest"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Install GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
@@ -780,11 +819,12 @@ jobs:
             dist/artifacts.json "$RUNNER_TEMP/real-release-assets"
           test "$(wc -l < "$RUNNER_TEMP/real-release-assets" | tr -d ' ')" = 3
 
-  stage-draft-release:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── stage-draft-release ──
+      - name: "Reset the checkout and scratch space for stage-draft-release"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Exercise exact-ID creation and bounded recovery
         run: |
           set -euo pipefail
@@ -869,11 +909,12 @@ jobs:
           fi
           test "$(jq -r '.assets | length' "$RUNNER_TEMP/stage-public-conflict/fake-state/state.json")" = 0
 
-  immutable-tap-delivery:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── immutable-tap-delivery ──
+      - name: "Reset the checkout and scratch space for immutable-tap-delivery"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Preserve release bytes and reject rebuilt or mutable delivery
         run: |
           set -euo pipefail
@@ -1025,11 +1066,12 @@ jobs:
             exit 1
           fi
 
-  inline-shell:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── inline-shell ──
+      - name: "Reset the checkout and scratch space for inline-shell"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Extract and shellcheck the composite actions' run blocks
         run: |
           set -euo pipefail
@@ -1051,11 +1093,12 @@ jobs:
           # interpolation artifact tripping SC2296 is a real finding, not noise.
           shellcheck -s bash -e SC2129 "$RUNNER_TEMP/inline-shell"/*.sh
 
-  publish-delete-file:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
+      # ── publish-delete-file ──
+      - name: "Reset the checkout and scratch space for publish-delete-file"
+        run: |
+          git reset -q --hard HEAD
+          git clean -qffdx
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 ! -name "_*" -exec rm -rf {} +
       - name: Exercise exact tracked-file deletion
         run: |
           set -euo pipefail
@@ -1135,14 +1178,26 @@ jobs:
           fi
 
   exercise:
+    needs: gate
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-15"]') }}
+        # A PR runs Linux only. A push adds macOS, and keeps Linux only when no
+        # passing PR run already graded the pushed tree.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || needs.gate.outputs.run == 'false' && '["macos-15"]' || '["ubuntu-latest","macos-15"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Formerly the formula-render-contract job, on the same OS matrix.
+      - name: Verify required formula checksums fail before publication
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/render-formula.sh"
+          ruby -ryaml -e 'puts YAML.load_file(ARGV[0]).fetch("runs").fetch("steps").fetch(0).fetch("run")' \
+            .github/actions/render-formula/action.yml > "$script"
+          RENDER_FORMULA_SCRIPT="$script" python3 .github/actions/render-formula/test.py
       - uses: actions/setup-go@v6
         with:
           go-version: stable
