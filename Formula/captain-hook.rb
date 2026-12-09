@@ -5,10 +5,10 @@
 class CaptainHook < Formula
   desc "Fast, configurable hooks for agent coding tools"
   homepage "https://github.com/yasyf/captain-hook"
-  version "12.122.2"
+  version "12.122.4"
   license "PolyForm-Noncommercial-1.0.0"
-  url "https://github.com/yasyf/captain-hook/releases/download/v12.122.2/captain-hook-v12.122.2-darwin.zip", using: :nounzip
-  sha256 "666b780afc7316345214fb100dc09fe56503a0faf2b9f68b2c79228a1ae21a38"
+  url "https://github.com/yasyf/captain-hook/releases/download/v12.122.4/captain-hook-v12.122.4-darwin.zip", using: :nounzip
+  sha256 "b1e15ef4b2ec657b01ea831248b096b3aa5ae6582951c71015d1be5cc6287711"
 
   depends_on macos: :sequoia
 
