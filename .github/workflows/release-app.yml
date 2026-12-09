@@ -784,3 +784,4 @@ jobs:
             ${{ steps.package.outputs.zip }}
             ${{ steps.package.outputs.zip }}.sha256
           if-no-files-found: error
+          retention-days: 7

@@ -107,3 +107,4 @@ jobs:
           name: git-promisor-arm-bottle
           path: ${{ runner.temp }}/git-promisor-package
           if-no-files-found: error
+          retention-days: 7
