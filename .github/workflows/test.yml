@@ -11,13 +11,15 @@ on:
     paths: [".github/**"]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
     paths: [".github/**", "Casks/**", "Formula/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'macos' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -37,12 +39,14 @@ jobs:
       pull-requests: read
     outputs:
       run: ${{ steps.check.outputs.run }}
+      macos: ${{ steps.check.outputs.macos }}
     steps:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
           github_tree() {
             local root
@@ -63,8 +67,38 @@ jobs:
               fi
             done
           fi
-          [ "$run" = false ] || echo "$SHA has no passing PR run at its .github tree; running everything"
-          echo "run=$run" >> "$GITHUB_OUTPUT"
+          [ "$run" = false ] || echo "$SHA has no passing PR run at its .github tree; running Linux"
+
+          macos=true
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] &&
+            files="$(gh api "repos/$REPO/compare/$BEFORE...$SHA" \
+              --jq 'if (.files | type == "array") and (.files | length < 300) then (.files[] | .filename, (.previous_filename // empty)) else "__overflow__" end')"; then
+            if [ "$files" != "__overflow__" ]; then
+              macos=false
+              while IFS= read -r path; do
+                case "$path" in
+                  .github/actions/prepare-app-build/* | \
+                  .github/actions/import-developer-id/* | \
+                  .github/actions/build-swift-universal/* | \
+                  .github/actions/sign-notarize-binary/* | \
+                  .github/actions/sign-notarize-app/* | \
+                  .github/actions/build-bun-binary/* | \
+                  .github/actions/render-formula/* | \
+                  .github/test-fixtures/* | \
+                  .github/workflows/test.yml)
+                    macos=true
+                    break
+                    ;;
+                esac
+              done <<<"$files"
+            fi
+          fi
+          if [ "$macos" = false ]; then
+            echo "$BEFORE...$SHA touches no macOS-exercised paths; skipping the macOS exercise"
+          else
+            echo "$BEFORE...$SHA touches macOS-exercised paths (or compare failed); running the macOS exercise"
+          fi
+          printf 'run=%s\nmacos=%s\n' "$run" "$macos" >> "$GITHUB_OUTPUT"
 
   # Every Linux-only contract, in one job: each was well under a minute, and
   # every job bills whole minutes. Before each contract the checkout and
@@ -72,7 +106,10 @@ jobs:
   # The first failing contract stops the rest.
   contracts:
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
+    if: >-
+      ${{ !cancelled()
+      && needs.gate.outputs.run != 'false'
+      && (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'macos') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1187,13 +1224,18 @@ jobs:
 
   exercise:
     needs: gate
-    if: ${{ !cancelled() }}
+    if: >-
+      ${{ !cancelled()
+      && (github.event_name != 'push' || needs.gate.outputs.run != 'false' || needs.gate.outputs.macos != 'false')
+      && (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'macos') }}
     strategy:
       fail-fast: false
       matrix:
-        # A PR runs Linux only. A push adds macOS, and keeps Linux only when no
-        # passing PR run already graded the pushed tree.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || needs.gate.outputs.run == 'false' && '["macos-15"]' || '["ubuntu-latest","macos-15"]') }}
+        os: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'macos') && '["ubuntu-latest"]'
+          || github.event_name == 'push' && needs.gate.outputs.macos == 'false' && '["ubuntu-latest"]'
+          || github.event_name == 'push' && needs.gate.outputs.run == 'false' && '["macos-15"]'
+          || '["ubuntu-latest","macos-15"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
