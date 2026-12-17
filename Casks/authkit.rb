@@ -15,8 +15,8 @@
 # tagged release — do not hand-edit; change the template at
 # authkit's .github/cask/authkit.rb.tmpl instead.
 cask "authkit" do
-  version "0.3.1"
-  sha256 "bdd5fb07fd347ff6ee213c2d031efe577fc168510f86fd15be39de89b8dfc58c" # app
+  version "0.3.2"
+  sha256 "241db0e7d4c3bb7a6f0aff33e437939870c25559299e46132e9eb4607e10882b" # app
 
   url "https://github.com/yasyf/authkit/releases/download/v#{version}/authkit-v#{version}-darwin.zip"
   name "authkit"
