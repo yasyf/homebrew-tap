@@ -8,21 +8,21 @@ cask "cc-orchestrate" do
     end
   end
 
-  version "0.20.5"
+  version "0.20.6"
 
   on_macos do
     on_arm do
-      sha256 "61b1c3c5ff850a7ced13de4f7afd0efa4db63e69dfc75c04b1ee34438a979f70"
+      sha256 "5add33b8b9d707091b28858966450c2bff3b65c9d08c8148217dad682b1e0807"
       url "https://github.com/yasyf/cc-orchestrate/releases/download/v#{version}/cc-orchestrate_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do
-      sha256 "a02f834c3e4e2da657adc1d61afdbc8a5a3febecadfeed93f007f2948080334e"
+      sha256 "a6dd2c83c34a0d459b480be77fe79eb3d6074d6cac2352584b6c8113eaee2050"
       url "https://github.com/yasyf/cc-orchestrate/releases/download/v#{version}/cc-orchestrate_#{version}_darwin_amd64.tar.gz"
     end
   end
   on_linux do
     depends_on arch: :x86_64
-    sha256 "9630a9ed1a35f22669a0dcd528a63389c4499d8da217d052b1fe7515dca7fabb"
+    sha256 "74e4373334edc101780ee21f40217c5b1337de2dac3b49e6280134c81c94b992"
     url "https://github.com/yasyf/cc-orchestrate/releases/download/v#{version}/cc-orchestrate_#{version}_linux_amd64.tar.gz"
   end
 
