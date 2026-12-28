@@ -7,15 +7,15 @@ cask "codex-ask" do
     end
   end
 
-  version "1.16.16"
+  version "1.16.18"
 
   on_macos do
     on_arm do
-      sha256 "d0bae058a659f8ffdf39908a94a9db6c6f7826ed6912622eba498be121ccbfca"
+      sha256 "171946b943355e6f28cbd98adcc818ac9813ad5cdbabc8f73366e0d25a55f70b"
       url "https://github.com/yasyf/cc-skills/releases/download/v#{version}/codex-ask_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do
-      sha256 "8747a798ede0453d7646354f8fcb643eb1fe88ec72e166beaab7e1183d446fe6"
+      sha256 "0c2bdd0caca9f3a08ad59f622f1670fbf098a28df56215d6d9e88d3b1ecd0d6e"
       url "https://github.com/yasyf/cc-skills/releases/download/v#{version}/codex-ask_#{version}_darwin_amd64.tar.gz"
     end
   end
