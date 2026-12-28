@@ -13,7 +13,7 @@
 class Ccx < Formula
   desc "Compact codebase-context tools for AI agents"
   homepage "https://github.com/yasyf/cc-context"
-  version "0.96.77"
+  version "0.96.78"
   license "PolyForm-Noncommercial-1.0.0"
 
   livecheck do
@@ -42,22 +42,22 @@ class Ccx < Formula
   on_macos do
     on_arm do
       url "https://github.com/yasyf/cc-context/releases/download/v#{version}/ccx_#{version}_darwin_arm64.tar.gz"
-      sha256 "5baac002b9f0834505ae4a42884acf4d46ce5075f3b470e9c355b936b617dc93"
+      sha256 "3699e0292d6b15dc63c580c6cbbc9da418ee236230cd0ab7b14e25456b33f669"
     end
     on_intel do
       url "https://github.com/yasyf/cc-context/releases/download/v#{version}/ccx_#{version}_darwin_amd64.tar.gz"
-      sha256 "0400379f09de4be9431ebd72f81868951dd6d6b72bf8ab4c7a8ea8f1cb00bde2"
+      sha256 "d173074c5abb48b3ef01fee23c4f57636b1cef38601e4c01bf3f26ce4d99a36e"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/yasyf/cc-context/releases/download/v#{version}/ccx_#{version}_linux_arm64.tar.gz"
-      sha256 "8e3ca1d4bf4600eac6546c7863b3d10d0805c6cc7202add2811cd38a31666e99"
+      sha256 "64d0ec20c47689454cd7c656ee240a7e403c2027bed2f36cb1562745997a7258"
     end
     on_intel do
       url "https://github.com/yasyf/cc-context/releases/download/v#{version}/ccx_#{version}_linux_amd64.tar.gz"
-      sha256 "0bb3a650007929df4016d0e71655c6153963ec629e3b22925627d24bc559fcb7"
+      sha256 "da838d49f98af57c805fc98af67a05f68e4f0f73efb887fd02277fa9626a0cc5"
     end
   end
 
