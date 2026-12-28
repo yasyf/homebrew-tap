@@ -7,15 +7,15 @@ cask "cc-review" do
     end
   end
 
-  version "0.47.3"
+  version "0.47.4"
 
   on_macos do
     on_arm do
-      sha256 "6b56daa05f009fe0dd1c9bd32490d5e343f0f5b15493434444aedbc7f57773e4"
+      sha256 "dc8c3377ccbf12eff0c22d5013913ca115b23759f22bf943353cd50749c806d3"
       url "https://github.com/yasyf/cc-review/releases/download/v#{version}/cc-review_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do
-      sha256 "8018250dea8540227db7728a7679b5c765ddd195511be421373ee6c278074ad0"
+      sha256 "ec5438a100bf98b8d1be853aa4c9589ba865d0d75a5b62cc98b7584f40135191"
       url "https://github.com/yasyf/cc-review/releases/download/v#{version}/cc-review_#{version}_darwin_amd64.tar.gz"
     end
   end
